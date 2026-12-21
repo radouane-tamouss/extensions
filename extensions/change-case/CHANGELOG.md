@@ -1,5 +1,8 @@
 # Change Case Changelog
 
+## [Fix Fallback Command] - {PR_MERGE_DATE}
+
+- Fixed a blank list when the command runs as a fallback command: every case is shown for the text, and typing narrows the list ([#35665](https://github.com/raycast/extensions/issues/35665))
 ## [Fix Sentence Case] - 2026-12-07
 
 - Make Sentence Case convert ALL CAPS and Title Case text (e.g. `OBSCENITY CHARGES OVER NEW PLAY` → `Obscenity charges over new play`), including when Preserve Casing is enabled

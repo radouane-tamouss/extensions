@@ -58,6 +58,7 @@ export default function Command(props: LaunchProps) {
   const [frontmostApp, setFrontmostApp] = useState<Application>();
   const [pinned, setPinned] = useState<CaseType[]>([]);
   const [recent, setRecent] = useState<CaseType[]>([]);
+  const [searchText, setSearchText] = useState("");
   useEffect(() => {
     if (immediatelyConvertToCase) {
       (async () => {
@@ -169,6 +170,15 @@ export default function Command(props: LaunchProps) {
   if (immediatelyConvertToCase) {
     return null;
   }
+
+  // As a fallback command the search bar starts with the text to convert, which would hide every case
+  // when Raycast filters the list by it. Only filter by what is typed after that.
+  const fallbackText = props.fallbackText;
+  const matchesSearch = (key: string) => {
+    const query = searchText.trim().toLowerCase();
+    if (!fallbackText || !query || searchText === fallbackText) return true;
+    return [key, ...(aliases[key as CaseType] ?? [])].some((name) => name.toLowerCase().includes(query));
+  };
 
   const CopyToClipboard = (props: { case: CaseType; modified: string }): JSX.Element => (
     <Action
@@ -313,10 +323,16 @@ export default function Command(props: LaunchProps) {
   }
 
   return (
-    <List isShowingDetail={true} isLoading={isLoading} selectedItemId={recent[0]}>
+    <List
+      isShowingDetail={true}
+      isLoading={isLoading}
+      selectedItemId={recent[0]}
+      filtering={!fallbackText}
+      onSearchTextChange={fallbackText ? setSearchText : undefined}
+    >
       <List.Section title="Pinned">
         {pinned
-          ?.filter((key) => conversions[key])
+          ?.filter((key) => conversions[key] && matchesSearch(key))
           .map((key) => {
             const modified = conversions[key];
             return (
@@ -332,7 +348,7 @@ export default function Command(props: LaunchProps) {
       </List.Section>
       <List.Section title="Recent">
         {recent
-          .filter((key) => !pinned.includes(key))
+          .filter((key) => !pinned.includes(key) && matchesSearch(key))
           .map((key) => {
             const modified = conversions[key];
             return (
@@ -352,7 +368,8 @@ export default function Command(props: LaunchProps) {
             (key) =>
               preferences[key.replace(/ +/g, "") as keyof ExtensionPreferences] &&
               !recent.includes(key as CaseType) &&
-              !pinned.includes(key as CaseType),
+              !pinned.includes(key as CaseType) &&
+              matchesSearch(key),
           )
           .map((key) => {
             const modified = conversions[key];
